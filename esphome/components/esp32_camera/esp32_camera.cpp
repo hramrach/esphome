@@ -91,6 +91,9 @@ static const char *pixel_format_to_str(pixformat_t format) {
 
 /* ---------------- public API (derivated) ---------------- */
 void ESP32Camera::setup() {
+#ifdef USE_POWER_SUPPLY
+  this->power_.request();
+#endif
 #ifdef USE_I2C
   if (this->i2c_bus_ != nullptr) {
     this->config_.sccb_i2c_port = this->i2c_bus_->get_port();
@@ -363,6 +366,13 @@ void ESP32Camera::set_i2c_id(i2c::InternalI2CBus *i2c_bus) {
   this->config_.pin_sccb_scl = -1;
 }
 #endif  // USE_I2C
+
+#ifdef USE_POWER_SUPPLY
+void  ESP32Camera::set_power_supply(power_supply::PowerSupply *power_supply) {
+  this->power_.set_parent(power_supply);
+  this->config_.pin_pwdn = -1;
+}
+#endif
 
 /* set image parameters */
 void ESP32Camera::set_frame_size(ESP32CameraFrameSize size) {
@@ -704,7 +714,12 @@ void ESP32Camera::finish_ended_capture_() {
   if (this->capture_state_ == CaptureState::CAPTURE_STATE_ENDED)
     this->capture_state_ = CaptureState::CAPTURE_STATE_IDLE;
 }
-void ESP32Camera::on_shutdown() { this->cancel_capture_(); }
+void ESP32Camera::on_shutdown() {
+  this->cancel_capture_();
+#ifdef USE_POWER_SUPPLY
+  this->power_.unrequest();
+#endif
+}
 #endif  // USE_ESP32_CAMERA_CAPTURE
 void ESP32Camera::framebuffer_task(void *pv) {
   ESP32Camera *that = (ESP32Camera *) pv;

@@ -4,6 +4,7 @@ from typing import Any
 from esphome import automation, pins
 import esphome.codegen as cg
 from esphome.components import i2c
+from esphome.components import power_supply
 from esphome.components.const import CONF_JPEG_QUALITY, CONF_PIXEL_FORMAT, CONF_WINDOW
 from esphome.components.esp32 import add_idf_component, add_idf_sdkconfig_option
 from esphome.components.psram import DOMAIN as psram_domain
@@ -28,6 +29,7 @@ from esphome.const import (
     CONF_TRIGGER_ID,
     CONF_VSYNC_PIN,
     CONF_WIDTH,
+    CONF_POWER_SUPPLY,
 )
 from esphome.core import CORE, ID, TimePeriod
 from esphome.core.entity_helpers import setup_entity
@@ -245,6 +247,7 @@ CONFIG_SCHEMA = cv.All(
                 msg="I2C bus must be an internal ESP32 I2C bus",
             ),
             cv.Optional(CONF_RESET_PIN): pins.internal_gpio_output_pin_number,
+            cv.Optional(CONF_POWER_SUPPLY): cv.use_id(power_supply.PowerSupply),
             cv.Optional(CONF_POWER_DOWN_PIN): pins.internal_gpio_output_pin_number,
             # image
             cv.Optional(CONF_RESOLUTION, default="640X480"): cv.enum(
@@ -419,6 +422,7 @@ async def to_code(config: ConfigType) -> None:
     else:
         i2c_pins = config[CONF_I2C_PINS]
         cg.add(var.set_i2c_pins(i2c_pins[CONF_SDA], i2c_pins[CONF_SCL]))
+    await cg.add_variable(var.set_power_supply, config.get(CONF_POWER_SUPPLY))
     cg.add(var.set_max_update_interval(1000 / config[CONF_MAX_FRAMERATE]))
     if config[CONF_IDLE_FRAMERATE] == 0:
         cg.add(var.set_idle_update_interval(0))

@@ -14,6 +14,10 @@
 #ifdef USE_I2C
 #include "esphome/components/i2c/i2c_bus.h"
 #endif  // USE_I2C
+#ifdef USE_POWER_SUPPLY
+#include "esphome/components/power_supply/power_supply.h"
+#endif
+
 
 namespace esphome::esp32_camera {
 
@@ -151,6 +155,9 @@ class ESP32Camera final : public camera::Camera {
 #endif  // USE_I2C
   void set_reset_pin(uint8_t pin) { this->config_.pin_reset = pin; }
   void set_power_down_pin(uint8_t pin) { this->config_.pin_pwdn = pin; }
+#ifdef USE_POWER_SUPPLY
+  void set_power_supply(power_supply::PowerSupply *power_supply);
+#endif
   /* -- image */
   void set_pixel_format(ESP32CameraPixelFormat format);
   /// After setup(), a new size takes effect on update_camera_parameters(), which starts the camera driver again:
@@ -313,6 +320,9 @@ class ESP32Camera final : public camera::Camera {
 #ifdef USE_I2C
   i2c::InternalI2CBus *i2c_bus_{nullptr};
 #endif  // USE_I2C
+#ifdef USE_POWER_SUPPLY
+  power_supply::PowerSupplyRequester power_;
+#endif
 #ifdef USE_ESP32_CAMERA_CAPTURE
   LazyCallbackManager<void(bool)> capture_callback_{};
   uint32_t capture_started_{0};   // loop time of on_capture_start
